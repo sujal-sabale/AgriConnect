@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Mail, UserCheck, UserPlus, X } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import DashboardCard from '../../components/common/DashboardCard';
@@ -23,8 +23,14 @@ export default function Network() {
   } = useCommunity();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [tab, setTab] = useState('discover'); // 'discover' | 'requests' | 'connections' | 'following' | 'followers'
+  const initialTab = searchParams.get('tab');
+  const [tab, setTab] = useState(
+    ['discover', 'requests', 'connections', 'following', 'followers'].includes(initialTab)
+      ? initialTab
+      : 'discover'
+  ); // 'discover' | 'requests' | 'connections' | 'following' | 'followers'
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [locationFilter, setLocationFilter] = useState('all');

@@ -4,6 +4,7 @@ import { CheckCircle2, Package, ShoppingCart, Truck } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import DashboardCard from '../../components/common/DashboardCard';
 import Modal from '../../components/Modal';
+import MarketplaceHeaderNav from '../../components/marketplace/MarketplaceHeaderNav';
 import { useMarketplace } from '../../context/MarketplaceContext';
 
 export default function MyOrders() {
@@ -13,14 +14,11 @@ export default function MyOrders() {
   return (
     <DashboardLayout>
       <div className="dashboard-stack">
+        <MarketplaceHeaderNav activeTab="orders" />
+
         <DashboardCard
           title="My Orders &amp; Tracking"
           subtitle="Review agricultural input orders and dispatch progress"
-          action={
-            <Link to="/marketplace" className="btn btn-outline btn-sm">
-              <ShoppingCart size={14} /> Marketplace
-            </Link>
-          }
         >
           <div className="compact-list">
             {orders.length === 0 ? (

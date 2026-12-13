@@ -517,38 +517,77 @@ export function CommunityProvider({ children }) {
 
   const ensureUserProfile = (viewerKey, userObj, viewerRole) => {
     const existing = social.profiles[viewerKey];
-    if (existing) return existing;
+    const LEGACY_PLACEHOLDERS = new Set([
+      'Active member of the unified AgriConnect community.',
+      'Supplying seeds, fertilizers, and farm advisory to local growers.',
+      'Sharing seasonal crop updates, irrigation ideas, and field results.',
+      'Drip scheduling and mulching',
+      'Reduced seasonal irrigation usage',
+      'Registered Agro Input Dealer',
+      'Agricultural Input Supplier',
+      'Independent Crop Grower',
+      '4.8 / 5',
+    ]);
+    const pickUserField = (userVal, existingVal) => {
+      if (userVal !== undefined && userVal !== null && String(userVal).trim() !== '') {
+        return userVal;
+      }
+      if (existingVal && !LEGACY_PLACEHOLDERS.has(String(existingVal).trim())) {
+        return existingVal;
+      }
+      return '';
+    };
+
     const rawName = userObj?.name
       ? userObj.name.charAt(0).toUpperCase() + userObj.name.slice(1)
-      : viewerRole === 'shopkeeper'
-        ? 'Shop Owner'
-        : 'Farmer';
+      : existing?.name || (viewerRole === 'shopkeeper' ? 'Shop Owner' : 'Farmer');
+
+    const userExpertise = Array.isArray(userObj?.expertise) ? userObj.expertise : null;
+    const cleanExistingExpertise = Array.isArray(existing?.expertise)
+      ? existing.expertise
+      : [];
+
     return {
+      ...(existing || {}),
       id: viewerKey,
       name: rawName,
       initials: rawName.charAt(0).toUpperCase(),
       role: viewerRole,
-      verified: false,
-      location: userObj?.location || 'Pune, Maharashtra',
-      title:
-        viewerRole === 'shopkeeper'
-          ? 'Agricultural Input Supplier'
-          : 'Independent Crop Grower',
-      experience:
-        viewerRole === 'shopkeeper'
-          ? 'Supplying seeds, fertilizers, and farm advisory to local growers.'
-          : 'Sharing seasonal crop updates, irrigation ideas, and field results.',
+      verified: Boolean(existing?.verified),
+      location: userObj?.location || existing?.location || '',
+      title: pickUserField(userObj?.title, existing?.title),
+      experience: pickUserField(userObj?.experience, existing?.experience),
       expertise:
+        userExpertise && userExpertise.length > 0
+          ? userExpertise
+          : existing
+            ? cleanExistingExpertise
+            : [],
+      bio: pickUserField(userObj?.bio, existing?.bio),
+      techniques: pickUserField(userObj?.techniques, existing?.techniques),
+      achievements: pickUserField(userObj?.achievements, existing?.achievements),
+      shopName:
         viewerRole === 'shopkeeper'
-          ? ['Seeds', 'Fertilizers', 'Crop Protection']
-          : ['Wheat', 'Vegetables', 'Water Conservation'],
-      bio: 'Active member of the unified AgriConnect community.',
-      techniques: viewerRole === 'farmer' ? 'Drip scheduling and mulching' : '',
-      achievements: viewerRole === 'farmer' ? 'Reduced seasonal irrigation usage' : '',
-      shopName: viewerRole === 'shopkeeper' ? rawName : '',
-      certifications: viewerRole === 'shopkeeper' ? 'Registered Agro Input Dealer' : '',
-      rating: viewerRole === 'shopkeeper' ? '4.8 / 5' : '',
-      contactInfo: userObj?.email || '',
+          ? userObj?.shopName || existing?.shopName || ''
+          : '',
+      shopAddress:
+        viewerRole === 'shopkeeper'
+          ? userObj?.shopAddress || existing?.shopAddress || ''
+          : '',
+      shopCategory:
+        viewerRole === 'shopkeeper'
+          ? userObj?.shopCategory || existing?.shopCategory || ''
+          : '',
+      gstNumber:
+        viewerRole === 'shopkeeper'
+          ? userObj?.gstNumber || existing?.gstNumber || ''
+          : '',
+      certifications:
+        viewerRole === 'shopkeeper'
+          ? pickUserField(userObj?.certifications, existing?.certifications)
+          : '',
+      rating: '',
+      contactInfo: userObj?.email || existing?.contactInfo || '',
     };
   };
 

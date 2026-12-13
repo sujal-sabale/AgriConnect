@@ -1,19 +1,20 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, Info, ShoppingBag, ShoppingCart, Star, Tractor, Sprout } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Heart, Info, ShoppingCart } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import DashboardCard from '../../components/common/DashboardCard';
 import SearchBar from '../../components/common/SearchBar';
 import EmptyState from '../../components/common/EmptyState';
 import Modal from '../../components/Modal';
+import MarketplaceHeaderNav from '../../components/marketplace/MarketplaceHeaderNav';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { useToast } from '../../context/ToastContext';
 import { getCategoryDefaultImage } from '../../data/categoryImages';
 
 export default function MarketplacePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     catalogProducts,
-    cart,
     wishlist,
     toggleWishlist,
     addToCart,
@@ -23,20 +24,32 @@ export default function MarketplacePage() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [priceRange, setPriceRange] = useState('all');
-  const [location, setLocation] = useState('all');
-  const [onlyWishlist, setOnlyWishlist] = useState(false);
+  const [onlyWishlist, setOnlyWishlist] = useState(
+    () => searchParams.get('wishlist') === '1'
+  );
   const [detailProduct, setDetailProduct] = useState(null);
+
+  const isProductFav = (p) =>
+    wishlist.includes(p.id) || (p.shopProductId && wishlist.includes(p.shopProductId));
+
+  const handleToggleWishlistView = () => {
+    const next = !onlyWishlist;
+    setOnlyWishlist(next);
+    if (next) {
+      setSearch('');
+      setCategory('all');
+      setPriceRange('all');
+      setSearchParams({ wishlist: '1' }, { replace: true });
+    } else if (searchParams.has('wishlist')) {
+      searchParams.delete('wishlist');
+      setSearchParams(searchParams, { replace: true });
+    }
+  };
 
   const q = search.trim().toLowerCase();
   const filtered = catalogProducts.filter((p) => {
+    if (onlyWishlist && !isProductFav(p)) return false;
     if (category !== 'all' && p.category !== category) return false;
-    if (
-      location !== 'all' &&
-      !String(p.location || '').toLowerCase().includes(location)
-    ) {
-      return false;
-    }
-    if (onlyWishlist && !wishlist.includes(p.id)) return false;
     if (priceRange === 'under-500' && p.price >= 500) return false;
     if (priceRange === '500-1000' && (p.price < 500 || p.price > 1000)) return false;
     if (priceRange === '1000-2000' && (p.price <= 1000 || p.price > 2000)) return false;
@@ -48,44 +61,35 @@ export default function MarketplacePage() {
     return true;
   });
 
-  const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
-
   return (
     <DashboardLayout>
       <div className="dashboard-stack">
-        {/* 3-Part Marketplace Nav */}
-        <div className="marketplace-subnav">
-          <Link to="/marketplace" className="community-tab-btn active">
-            <ShoppingCart size={15} /> Buy Agricultural Products
-          </Link>
-          <Link to="/marketplace/sell-crops" className="community-tab-btn">
-            <Sprout size={15} /> Sell Harvested Crops
-          </Link>
-          <Link to="/marketplace/rent-equipment" className="community-tab-btn">
-            <Tractor size={15} /> Rent Equipment
-          </Link>
-          <Link to="/marketplace/orders" className="community-tab-btn">
-            <ShoppingBag size={15} /> My Orders
-          </Link>
-          <Link to="/marketplace/cart" className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }}>
-            <ShoppingCart size={14} /> Cart ({cartCount})
-          </Link>
-        </div>
+        <MarketplaceHeaderNav
+          activeTab="buy"
+          onlyWishlist={onlyWishlist}
+          onToggleWishlist={handleToggleWishlistView}
+        />
 
         <DashboardCard
-          title="Buy Agricultural Products"
-          subtitle="Seeds, fertilizers, crop protection, tools, and drip irrigation kits from agro-dealers"
+          title={onlyWishlist ? 'My Wishlist Products' : 'Buy Agricultural Products'}
+          subtitle={
+            onlyWishlist
+              ? 'Products you saved for later — click Wishlist again or View All to browse everything'
+              : 'Seeds, fertilizers, crop protection, tools, and drip irrigation kits from agro-dealers'
+          }
           action={
-            <button
-              type="button"
-              className={`btn btn-sm ${onlyWishlist ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => setOnlyWishlist((p) => !p)}
-            >
-              <Heart size={14} /> Wishlist ({wishlist.length})
-            </button>
+            onlyWishlist ? (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={handleToggleWishlistView}
+              >
+                Show All Products
+              </button>
+            ) : null
           }
         >
-          <div className="filter-row" style={{ marginBottom: '18px' }}>
+          <div className="filter-row marketplace-filter-row" style={{ marginBottom: '16px' }}>
             <div className="form-group">
               <label>Search Products</label>
               <SearchBar
@@ -125,30 +129,40 @@ export default function MarketplacePage() {
                 <option value="above-2000">Above ₹2,000</option>
               </select>
             </div>
-            <div className="form-group">
-              <label htmlFor="mkLoc">Location</label>
-              <select
-                id="mkLoc"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-              >
-                <option value="all">All Regions</option>
-                <option value="maharashtra">Maharashtra</option>
-                <option value="punjab">Punjab</option>
-                <option value="gujarat">Gujarat</option>
-              </select>
-            </div>
           </div>
 
           {filtered.length === 0 ? (
             <EmptyState
-              title="No matching products"
-              description="Try clearing search or filter criteria."
+              icon={onlyWishlist ? Heart : ShoppingCart}
+              title={onlyWishlist ? 'Your wishlist is empty' : 'No matching products'}
+              description={
+                onlyWishlist
+                  ? 'Tap the heart icon on any product card to save items to your wishlist.'
+                  : 'Try clearing search or filter criteria.'
+              }
+              action={
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    setOnlyWishlist(false);
+                    setSearch('');
+                    setCategory('all');
+                    setPriceRange('all');
+                    if (searchParams.has('wishlist')) {
+                      searchParams.delete('wishlist');
+                      setSearchParams(searchParams, { replace: true });
+                    }
+                  }}
+                >
+                  Show All Products
+                </button>
+              }
             />
           ) : (
             <div className="marketplace-grid">
               {filtered.map((p) => {
-                const isFav = wishlist.includes(p.id);
+                const isFav = isProductFav(p);
                 const isOutOfStock = p.stockStatus === 'out-of-stock' || p.stockQty === 0;
                 const stockLabel = isOutOfStock
                   ? 'Out of Stock'
@@ -172,15 +186,10 @@ export default function MarketplacePage() {
                     <div className="product-info">
                       <div className="product-rating-row">
                         <span className="role-tag shopkeeper">{p.category}</span>
-                        <span className="rating-chip">
-                          <Star size={12} fill="#D99A38" color="#D99A38" /> 4.8
-                        </span>
                       </div>
                       <h4>{p.name}</h4>
                       <div className="product-price">{p.priceLabel}</div>
-                      <div className="product-seller">
-                        Seller: {p.seller} ({p.location})
-                      </div>
+                      <div className="product-seller">Seller: {p.seller}</div>
                       <p className="product-description">{p.description}</p>
 
                       <div className="product-actions">
@@ -212,6 +221,7 @@ export default function MarketplacePage() {
                             showToast(isFav ? 'Removed from wishlist' : 'Added to wishlist');
                           }}
                           aria-label={`Save ${p.name} to wishlist`}
+                          aria-pressed={Boolean(isFav)}
                         >
                           <Heart
                             size={14}
@@ -240,6 +250,10 @@ export default function MarketplacePage() {
               src={detailProduct.image}
               alt={detailProduct.name}
               style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', borderRadius: '10px', marginBottom: '12px' }}
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = getCategoryDefaultImage(detailProduct.category);
+              }}
             />
             <div className="detail-list">
               <div className="detail-row">
@@ -249,10 +263,6 @@ export default function MarketplacePage() {
               <div className="detail-row">
                 <strong>Seller</strong>
                 <span>{detailProduct.seller}</span>
-              </div>
-              <div className="detail-row">
-                <strong>Region</strong>
-                <span style={{ textTransform: 'capitalize' }}>{detailProduct.location}</span>
               </div>
               <div className="detail-row">
                 <strong>Availability</strong>
@@ -294,4 +304,3 @@ export default function MarketplacePage() {
     </DashboardLayout>
   );
 }
-

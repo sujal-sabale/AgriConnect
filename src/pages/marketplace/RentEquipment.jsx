@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Plus, ShoppingCart, Sprout, Tractor, Trash2, X } from 'lucide-react';
+import { Check, Plus, Tractor, Trash2, X } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import DashboardCard from '../../components/common/DashboardCard';
 import Modal from '../../components/Modal';
+import MarketplaceHeaderNav from '../../components/marketplace/MarketplaceHeaderNav';
 import { useAuth } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { useToast } from '../../context/ToastContext';
@@ -152,19 +152,7 @@ export default function RentEquipment() {
   return (
     <DashboardLayout>
       <div className="dashboard-stack">
-        {!isShopkeeper && (
-          <div className="marketplace-subnav">
-            <Link to="/marketplace" className="community-tab-btn">
-              <ShoppingCart size={15} /> Buy Products
-            </Link>
-            <Link to="/marketplace/sell-crops" className="community-tab-btn">
-              <Sprout size={15} /> Sell Harvested Crops
-            </Link>
-            <Link to="/marketplace/rent-equipment" className="community-tab-btn active">
-              <Tractor size={15} /> Rent Equipment
-            </Link>
-          </div>
-        )}
+        {!isShopkeeper && <MarketplaceHeaderNav activeTab="rent" />}
 
         <DashboardCard
           title={isShopkeeper ? 'My Listed Rental Equipment' : 'Rent Agricultural Equipment'}

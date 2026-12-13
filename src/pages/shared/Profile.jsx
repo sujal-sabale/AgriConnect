@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Ban,
+  Bookmark,
   CheckCircle2,
   Edit3,
   Mail,
@@ -9,9 +10,11 @@ import {
   Plus,
   Check,
   UserPlus,
+  Users,
 } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import DashboardCard from '../../components/common/DashboardCard';
+import Modal from '../../components/Modal';
 import { useAuth } from '../../context/AuthContext';
 import { useCommunity } from '../../context/CommunityContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
@@ -30,6 +33,7 @@ export default function Profile() {
     ensureUserProfile,
     updateMyProfile,
     toggleFollow,
+    toggleSavePost,
     sendConnectionRequest,
     toggleBlockUser,
   } = useCommunity();
@@ -51,6 +55,7 @@ export default function Profile() {
   const profile = isSelf ? viewerProfile : profiles[decodedId] || viewerProfile;
 
   const [editing, setEditing] = useState(isSelf && searchParams.get('edit') === '1');
+  const [listModal, setListModal] = useState(null); // 'connections' | 'following' | null
   const [form, setForm] = useState({
     name: profile.name || '',
     title: profile.title || '',
@@ -79,6 +84,22 @@ export default function Profile() {
   const recentPosts = posts
     .filter((p) => p.authorId && matchAuthorIds.includes(p.authorId))
     .slice(0, 4);
+  const savedPostsList = posts.filter((p) => viewerSocial.savedPosts.includes(p.id));
+
+  const resolveMember = (memberId) => {
+    const found =
+      profiles[memberId] || Object.values(profiles).find((p) => p.id === memberId);
+    if (found) return found;
+    return {
+      id: memberId,
+      name: String(memberId).includes(':')
+        ? String(memberId).split(':')[1]
+        : String(memberId),
+      initials: 'AG',
+      role: 'farmer',
+      location: '',
+    };
+  };
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -107,6 +128,11 @@ export default function Profile() {
     updateSessionUser({
       name: updated.name,
       location: updated.location,
+      title: updated.title,
+      experience: updated.experience,
+      techniques: updated.techniques,
+      achievements: updated.achievements,
+      certifications: updated.certifications,
       bio: updated.bio,
       expertise: updated.expertise,
       ...(viewerRole === 'shopkeeper'
@@ -218,21 +244,42 @@ export default function Profile() {
               </span>
             </div>
 
-            <p style={{ fontSize: '15px', color: 'var(--text-primary)', margin: '4px 0' }}>
-              {profile.title}
-            </p>
+            {profile.title && (
+              <p style={{ fontSize: '15px', color: 'var(--text-primary)', margin: '4px 0' }}>
+                {profile.title}
+              </p>
+            )}
             <div className="post-meta" style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                 <MapPin size={14} /> {profile.location}
               </span>
               {isSelf ? (
                 <>
-                  <span>
+                  <button
+                    type="button"
+                    className="link-text-btn"
+                    onClick={() => setListModal('connections')}
+                  >
                     <strong>{viewerSocial.connections.length}</strong> connections
-                  </span>
-                  <span>
+                  </button>
+                  <button
+                    type="button"
+                    className="link-text-btn"
+                    onClick={() => setListModal('following')}
+                  >
                     <strong>{viewerSocial.following.length}</strong> following
-                  </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="link-text-btn"
+                    onClick={() => {
+                      document
+                        .getElementById('savedPostsSection')
+                        ?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    <strong>{savedPostsList.length}</strong> saved posts
+                  </button>
                 </>
               ) : (
                 <span>
@@ -390,74 +437,133 @@ export default function Profile() {
 
         <div className="two-col-home-grid">
           <DashboardCard title="About & Background">
-            <p style={{ marginBottom: '12px', fontSize: '14px' }}>{profile.bio}</p>
-            <div className="detail-list">
-              <div className="detail-row">
-                <strong>Experience</strong>
-                <span style={{ textAlign: 'right', maxWidth: '66%' }}>{profile.experience}</span>
-              </div>
-              {profile.role === 'shopkeeper' ? (
-                <>
-                  {( (isSelf ? currentUser?.shopName : '') || profile.shopName ) && (
-                    <div className="detail-row">
-                      <strong>Shop Name</strong>
-                      <span>{(isSelf ? currentUser?.shopName : '') || profile.shopName}</span>
-                    </div>
-                  )}
-                  {( (isSelf ? currentUser?.shopCategory : '') || profile.shopCategory ) && (
-                    <div className="detail-row">
-                      <strong>Store Category</strong>
-                      <span>{(isSelf ? currentUser?.shopCategory : '') || profile.shopCategory}</span>
-                    </div>
-                  )}
-                  {( (isSelf ? currentUser?.shopAddress : '') || profile.shopAddress ) && (
-                    <div className="detail-row">
-                      <strong>Shop Address</strong>
-                      <span>{(isSelf ? currentUser?.shopAddress : '') || profile.shopAddress}</span>
-                    </div>
-                  )}
-                  {( (isSelf ? currentUser?.gstNumber : '') || profile.gstNumber ) && (
-                    <div className="detail-row">
-                      <strong>GSTIN / License</strong>
-                      <span>{(isSelf ? currentUser?.gstNumber : '') || profile.gstNumber}</span>
-                    </div>
-                  )}
-                  {profile.certifications && (
-                    <div className="detail-row">
-                      <strong>Certifications</strong>
-                      <span>{profile.certifications}</span>
-                    </div>
-                  )}
-                  <div className="detail-row">
-                    <strong>Customer Rating</strong>
-                    <span>{profile.rating || '4.8 / 5'}</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {profile.techniques && (
-                    <div className="detail-row">
-                      <strong>Techniques</strong>
-                      <span style={{ textAlign: 'right', maxWidth: '66%' }}>{profile.techniques}</span>
-                    </div>
-                  )}
-                  {profile.achievements && (
-                    <div className="detail-row">
-                      <strong>Achievements</strong>
-                      <span style={{ textAlign: 'right', maxWidth: '66%' }}>{profile.achievements}</span>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
+            {(() => {
+              const effectiveShopName = (isSelf ? currentUser?.shopName : '') || profile.shopName;
+              const effectiveShopCat = (isSelf ? currentUser?.shopCategory : '') || profile.shopCategory;
+              const effectiveShopAddr = (isSelf ? currentUser?.shopAddress : '') || profile.shopAddress;
+              const effectiveGst = (isSelf ? currentUser?.gstNumber : '') || profile.gstNumber;
+              const hasShopDetails =
+                profile.role === 'shopkeeper' &&
+                Boolean(
+                  effectiveShopName ||
+                    effectiveShopCat ||
+                    effectiveShopAddr ||
+                    effectiveGst ||
+                    profile.certifications
+                );
+              const hasFarmerDetails =
+                profile.role !== 'shopkeeper' &&
+                Boolean(profile.techniques || profile.achievements);
+              const hasAnyAbout = Boolean(
+                profile.bio ||
+                  profile.experience ||
+                  hasShopDetails ||
+                  hasFarmerDetails ||
+                  (profile.expertise && profile.expertise.length > 0)
+              );
 
-            <div className="profile-tags-wrap" style={{ marginTop: '14px' }}>
-              {(profile.expertise || []).map((tag) => (
-                <span className="expertise-chip" key={tag}>
-                  {tag}
-                </span>
-              ))}
-            </div>
+              if (!hasAnyAbout) {
+                return (
+                  <div>
+                    <p className="post-meta" style={{ marginBottom: isSelf ? '12px' : 0 }}>
+                      {isSelf
+                        ? 'No background details added yet. Click Edit Profile to add your bio, experience, and expertise.'
+                        : 'No background details shared yet.'}
+                    </p>
+                    {isSelf && !editing && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => setEditing(true)}
+                      >
+                        <Edit3 size={14} /> Add About & Background
+                      </button>
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <>
+                  {profile.bio && (
+                    <p style={{ marginBottom: '12px', fontSize: '14px' }}>{profile.bio}</p>
+                  )}
+                  <div className="detail-list">
+                    {profile.experience && (
+                      <div className="detail-row">
+                        <strong>Experience</strong>
+                        <span style={{ textAlign: 'right', maxWidth: '66%' }}>
+                          {profile.experience}
+                        </span>
+                      </div>
+                    )}
+                    {profile.role === 'shopkeeper' ? (
+                      <>
+                        {effectiveShopName && (
+                          <div className="detail-row">
+                            <strong>Shop Name</strong>
+                            <span>{effectiveShopName}</span>
+                          </div>
+                        )}
+                        {effectiveShopCat && (
+                          <div className="detail-row">
+                            <strong>Store Category</strong>
+                            <span>{effectiveShopCat}</span>
+                          </div>
+                        )}
+                        {effectiveShopAddr && (
+                          <div className="detail-row">
+                            <strong>Shop Address</strong>
+                            <span>{effectiveShopAddr}</span>
+                          </div>
+                        )}
+                        {effectiveGst && (
+                          <div className="detail-row">
+                            <strong>GSTIN / License</strong>
+                            <span>{effectiveGst}</span>
+                          </div>
+                        )}
+                        {profile.certifications && (
+                          <div className="detail-row">
+                            <strong>Certifications</strong>
+                            <span>{profile.certifications}</span>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {profile.techniques && (
+                          <div className="detail-row">
+                            <strong>Techniques</strong>
+                            <span style={{ textAlign: 'right', maxWidth: '66%' }}>
+                              {profile.techniques}
+                            </span>
+                          </div>
+                        )}
+                        {profile.achievements && (
+                          <div className="detail-row">
+                            <strong>Achievements</strong>
+                            <span style={{ textAlign: 'right', maxWidth: '66%' }}>
+                              {profile.achievements}
+                            </span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  {profile.expertise && profile.expertise.length > 0 && (
+                    <div className="profile-tags-wrap" style={{ marginTop: '14px' }}>
+                      {profile.expertise.map((tag) => (
+                        <span className="expertise-chip" key={tag}>
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </DashboardCard>
 
           <DashboardCard
@@ -511,7 +617,180 @@ export default function Profile() {
             )}
           </DashboardCard>
         </div>
+
+        {isSelf && (
+          <div id="savedPostsSection">
+            <DashboardCard
+              title={`Saved Posts (${savedPostsList.length})`}
+              subtitle="Posts you bookmarked across the AgriConnect community"
+              action={
+                <Link to="/community/saved" className="btn btn-outline btn-sm">
+                  <Bookmark size={14} /> Open Saved Posts Page
+                </Link>
+              }
+            >
+              {savedPostsList.length === 0 ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                  <p className="post-meta" style={{ margin: 0 }}>
+                    No saved posts yet. Open the menu on any Community post and click Save Post.
+                  </p>
+                  <Link to="/community" className="btn btn-primary btn-sm">
+                    Browse Community
+                  </Link>
+                </div>
+              ) : (
+                <div className="compact-list">
+                  {savedPostsList.map((post) => (
+                    <div
+                      key={post.id}
+                      className="compact-list-row"
+                      style={{ alignItems: 'flex-start', gap: '12px' }}
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <strong>{post.author}</strong>
+                          <span className={`role-tag ${post.authorRole === 'shopkeeper' ? 'shopkeeper' : 'farmer'}`}>
+                            {post.authorRole === 'shopkeeper' ? 'Shopkeeper' : 'Farmer'}
+                          </span>
+                        </div>
+                        {post.prefix && (
+                          <div style={{ fontSize: '13px', fontWeight: 600, marginTop: '4px' }}>
+                            {post.prefix}
+                          </div>
+                        )}
+                        <p className="post-meta" style={{ margin: '4px 0 0', whiteSpace: 'normal' }}>
+                          {post.description}
+                        </p>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          className="btn btn-subtle btn-sm"
+                          onClick={() => {
+                            toggleSavePost(likerKey, post.id);
+                            showToast('Removed from Saved Posts.');
+                          }}
+                        >
+                          Unsave
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </DashboardCard>
+          </div>
+        )}
       </div>
+
+      <Modal
+        isOpen={Boolean(listModal)}
+        title={
+          listModal === 'connections'
+            ? `Connections (${viewerSocial.connections.length})`
+            : `Following (${viewerSocial.following.length})`
+        }
+        onClose={() => setListModal(null)}
+      >
+        {(() => {
+          const ids =
+            listModal === 'connections'
+              ? viewerSocial.connections
+              : viewerSocial.following;
+          if (!ids || ids.length === 0) {
+            return (
+              <div>
+                <p className="post-meta" style={{ marginBottom: '14px' }}>
+                  {listModal === 'connections'
+                    ? 'You have not connected with any farmers or shopkeepers yet.'
+                    : 'You are not following anyone yet.'}
+                </p>
+                <Link
+                  to={`/community/network?tab=${listModal || 'discover'}`}
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setListModal(null)}
+                >
+                  <Users size={14} /> Discover People in My Network
+                </Link>
+              </div>
+            );
+          }
+
+          return (
+            <div>
+              <div className="compact-list" style={{ maxHeight: '340px', overflowY: 'auto' }}>
+                {ids.map((memberId) => {
+                  const person = resolveMember(memberId);
+                  return (
+                    <div className="compact-list-row" key={memberId} style={{ gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                        <div
+                          className={`post-avatar ${person.role === 'shopkeeper' ? 'seller-avatar' : ''}`}
+                          style={{ width: '36px', height: '36px', fontSize: '13px', flexShrink: 0 }}
+                        >
+                          {person.initials || String(person.name || 'A').charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {person.name}
+                          </strong>
+                          <div className="post-meta">
+                            {person.role === 'shopkeeper' ? 'Shopkeeper' : 'Farmer'}
+                            {person.location ? ` • ${person.location}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => {
+                            setListModal(null);
+                            navigate(`/profile/${encodeURIComponent(person.id)}`);
+                          }}
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => {
+                            setListModal(null);
+                            navigate(`/messages?to=${encodeURIComponent(person.id)}`);
+                          }}
+                        >
+                          <Mail size={13} />
+                        </button>
+                        {listModal === 'following' && (
+                          <button
+                            type="button"
+                            className="btn btn-subtle btn-sm"
+                            onClick={() => {
+                              toggleFollow(likerKey, person.id);
+                              showToast(`Unfollowed ${person.name}.`);
+                            }}
+                          >
+                            Unfollow
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ marginTop: '14px', display: 'flex', justifyContent: 'flex-end' }}>
+                <Link
+                  to={`/community/network?tab=${listModal}`}
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setListModal(null)}
+                >
+                  Open Full Network Page
+                </Link>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
     </DashboardLayout>
   );
 }

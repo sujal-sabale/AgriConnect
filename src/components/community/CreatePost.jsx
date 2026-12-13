@@ -178,9 +178,12 @@ export default function CreatePost({
             type="button"
             className="start-post-trigger"
             onClick={() => openComposer('text')}
+            title="Start a post — share crop updates, ask questions, or discuss rates..."
           >
-            <PenSquare size={16} aria-hidden="true" />
-            <span>Start a post — share crop updates, ask questions, or discuss rates...</span>
+            <PenSquare size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <span className="start-post-trigger-text">
+              Start a post — share crop updates, ask questions, or discuss rates...
+            </span>
           </button>
         </div>
 

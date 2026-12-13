@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   BarChart3,
+  Bookmark,
   ChevronDown,
   CloudSun,
   FileSpreadsheet,
@@ -45,6 +46,7 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
 
   const farmerMore = [
     { to: '/community/network', icon: UserCheck, label: t('myNetwork') },
+    { to: '/community/saved', icon: Bookmark, label: t('savedPosts') },
     { to: '/farmer/government-schemes', icon: Landmark, label: t('governmentSchemes') },
     { to: '/marketplace/orders', icon: ShoppingBag, label: t('myOrders') },
     { to: '/settings', icon: Settings, label: t('settings') },
@@ -67,6 +69,7 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
     { to: '/shopkeeper/analytics', icon: BarChart3, label: t('salesAnalytics') },
     { to: '/shopkeeper/promotions', icon: Megaphone, label: t('promotions') },
     { to: '/community/network', icon: UserCheck, label: t('myNetwork') },
+    { to: '/community/saved', icon: Bookmark, label: t('savedPosts') },
     { to: '/settings', icon: Settings, label: t('settings') },
     { to: '/help', icon: HelpCircle, label: t('helpSupport') },
   ];

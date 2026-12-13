@@ -71,7 +71,11 @@ export default function Header({ showUserMenu = false, onToggleSidebar }) {
               <Menu size={20} />
             </button>
           )}
-          <Link to={currentUser?.type ? homePath : '/login'} className="logo">
+          <Link
+            to={currentUser?.type ? homePath : '/login'}
+            className="logo"
+            data-no-translate="true"
+          >
             <img src="Assets/logo.png" alt="AgriConnect Logo" className="site-logo" />
             <span className="logo-text">{t('brandName')}</span>
           </Link>

@@ -79,7 +79,9 @@ router.get('/users', async (req, res) => {
       : {};
 
     const users = await User.find(filter)
-      .select('name type location bio expertise')
+      .select(
+        'name type location shopName shopAddress shopCategory gstNumber title experience techniques achievements certifications bio expertise'
+      )
       .sort({ createdAt: -1 })
       .limit(100);
 
@@ -96,23 +98,18 @@ router.get('/users', async (req, res) => {
         initials: initials || 'AG',
         role: u.type || 'farmer',
         verified: false,
-        location: u.location || 'India',
-        title:
-          u.type === 'shopkeeper'
-            ? 'Agricultural Input Supplier'
-            : 'Registered AgriConnect Farmer',
-        experience:
-          u.bio ||
-          (u.type === 'shopkeeper'
-            ? 'Supplies seeds, fertilizers, and farm advisory.'
-            : 'Active member of the AgriConnect farming community.'),
-        expertise:
-          Array.isArray(u.expertise) && u.expertise.length > 0
-            ? u.expertise
-            : u.type === 'shopkeeper'
-              ? ['Seeds', 'Fertilizers']
-              : ['Crop Cultivation', 'Irrigation'],
-        bio: u.bio || 'Active AgriConnect community member.',
+        location: u.location || '',
+        title: u.title || '',
+        experience: u.experience || '',
+        techniques: u.techniques || '',
+        achievements: u.achievements || '',
+        certifications: u.certifications || '',
+        shopName: u.shopName || '',
+        shopAddress: u.shopAddress || '',
+        shopCategory: u.shopCategory || '',
+        gstNumber: u.gstNumber || '',
+        expertise: Array.isArray(u.expertise) ? u.expertise : [],
+        bio: u.bio || '',
       };
     });
 

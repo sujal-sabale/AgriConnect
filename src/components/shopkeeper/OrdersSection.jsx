@@ -100,12 +100,12 @@ export default function OrdersSection({ orders, setOrders }) {
         <h3 className="section-heading" style={{ marginBottom: 0 }}>
           <ShoppingBag size={18} /> Order Management
         </h3>
-        <button type="button" className="btn btn-primary" onClick={handleExport}>
+        <button type="button" className="btn btn-primary btn-sm" onClick={handleExport}>
           <Download size={15} /> Export CSV
         </button>
       </div>
 
-      <div className="stats-grid">
+      <div className="stats-grid products-stats-row">
         <div className="stat-card accent-amber">
           <div className="stat-number">{pendingCount}</div>
           <div className="stat-label">Pending</div>
@@ -125,7 +125,7 @@ export default function OrdersSection({ orders, setOrders }) {
       </div>
 
       <div className="marketplace-filters">
-        <div className="filter-row">
+        <div className="filter-row marketplace-filter-row">
           <div className="form-group">
             <input
               type="text"

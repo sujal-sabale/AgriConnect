@@ -171,7 +171,7 @@ export default function ProductsSection({
         </h3>
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary btn-sm"
           onClick={openAddModal}
         >
           <Plus size={15} /> Add Product
@@ -179,7 +179,7 @@ export default function ProductsSection({
       </div>
 
       <div className="marketplace-filters">
-        <div className="filter-row">
+        <div className="filter-row marketplace-filter-row">
           <div className="form-group">
             <input
               type="text"
@@ -212,7 +212,7 @@ export default function ProductsSection({
         </div>
       </div>
 
-      <div className="stats-grid">
+      <div className="stats-grid products-stats-row">
         <div className="stat-card accent-green">
           <div className="stat-number">{products.length}</div>
           <div className="stat-label">Total Products</div>

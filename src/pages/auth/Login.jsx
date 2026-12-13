@@ -131,7 +131,7 @@ export default function Login() {
           <div className="login-container">
             {view === 'choose' ? (
               <div className="login-box fade-in">
-                <div className="login-brand-row">
+                <div className="login-brand-row" data-no-translate="true">
                   <img src="Assets/logo.png" alt="AgriConnect" className="site-logo" />
                   <span style={{ fontWeight: 700, fontSize: '15px', color: 'var(--primary-green)' }}>
                     AgriConnect Portal

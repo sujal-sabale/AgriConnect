@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Bookmark, Hash, Layers, Mail, UserCheck, UserPlus, Users } from 'lucide-react';
+import { Mail, UserCheck, UserPlus } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import CreatePost from '../../components/community/CreatePost';
 import FeedPostCard from '../../components/FeedPostCard';
@@ -10,7 +10,6 @@ import Modal from '../../components/Modal';
 import { ReportModal, RepostModal } from '../../components/CommunityModals';
 import { useAuth } from '../../context/AuthContext';
 import { useCommunity } from '../../context/CommunityContext';
-import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 
 const FEED_FILTERS = [
@@ -42,7 +41,6 @@ export default function Community() {
     reportContent,
     toggleBlockUser,
   } = useCommunity();
-  const { t } = useLanguage();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -66,7 +64,6 @@ export default function Community() {
   const likerKey = `${viewerRole}:${identity}`;
   const viewerProfile = ensureUserProfile(likerKey, currentUser, viewerRole);
   const viewerSocial = getViewerSocial(likerKey);
-  const dashboardPath = viewerRole === 'shopkeeper' ? '/shopkeeper' : '/farmer';
 
   const groupMap = useMemo(() => {
     const map = {};
@@ -75,19 +72,6 @@ export default function Community() {
     });
     return map;
   }, [groups]);
-
-  const trendingHashtags = useMemo(() => {
-    const counts = {};
-    posts.forEach((p) => {
-      if (viewerSocial.blockedIds.includes(p.authorId)) return;
-      (p.hashtags || []).forEach((tag) => {
-        counts[tag] = (counts[tag] || 0) + 1;
-      });
-    });
-    return Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6);
-  }, [posts, viewerSocial.blockedIds]);
 
   const q = searchQuery.trim().toLowerCase();
 
@@ -405,49 +389,6 @@ export default function Community() {
             </div>
           )}
         </section>
-
-        {/* Feed Helper Rail (No Profile Card — use My Profile for profile details) */}
-        <aside className="community-left-rail">
-          <div className="rail-card">
-            <div className="rail-card-title">
-              <Layers size={15} /> Community Shortcuts
-            </div>
-            <div className="profile-card-links" style={{ padding: 0, borderTop: 'none' }}>
-              <Link to="/community/network">
-                <Users size={15} /> {t('myNetwork')}
-              </Link>
-              <Link to="/community/groups">
-                <Layers size={15} /> {t('groups')}
-              </Link>
-              <Link to="/community/saved">
-                <Bookmark size={15} /> {t('savedPosts')}
-              </Link>
-              <Link to={dashboardPath}>
-                <ArrowLeft size={15} /> {t('returnDashboard')}
-              </Link>
-            </div>
-          </div>
-
-          <div className="rail-card">
-            <div className="rail-card-title">
-              <Hash size={15} /> Topics
-            </div>
-            <div className="hashtag-cloud">
-              {trendingHashtags.map(([tag]) => (
-                <button
-                  key={tag}
-                  type="button"
-                  className={`hashtag-pill ${selectedHashtag === tag ? 'active' : ''}`}
-                  onClick={() =>
-                    setSelectedHashtag((prev) => (prev === tag ? '' : tag))
-                  }
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-          </div>
-        </aside>
       </div>
 
       <RepostModal

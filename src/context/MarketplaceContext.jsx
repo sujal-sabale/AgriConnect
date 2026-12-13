@@ -274,8 +274,10 @@ export function MarketplaceProvider({ children }) {
   const { currentUser, updateSessionUser } = useAuth();
   const [state, setState] = useState(loadState);
   const stateRef = useRef(state);
+  const wishlistRef = useRef(state.wishlist);
   useEffect(() => {
     stateRef.current = state;
+    wishlistRef.current = state.wishlist;
   }, [state]);
 
   useEffect(() => {
@@ -450,16 +452,20 @@ export function MarketplaceProvider({ children }) {
   };
 
   const toggleWishlist = (productId) => {
-    const curWishlist = stateRef.current.wishlist;
-    const exists = curWishlist.includes(productId);
+    const curWishlist = Array.isArray(wishlistRef.current) ? wishlistRef.current : [];
+    const altId = String(productId).startsWith('shop-')
+      ? String(productId).slice(5)
+      : `shop-${productId}`;
+    const exists = curWishlist.includes(productId) || curWishlist.includes(altId);
     const nextWishlist = exists
-      ? curWishlist.filter((id) => id !== productId)
+      ? curWishlist.filter((id) => id !== productId && id !== altId)
       : [...curWishlist, productId];
+    wishlistRef.current = nextWishlist;
     setState((prev) => ({
       ...prev,
       wishlist: nextWishlist,
     }));
-    if (currentUser?.id) {
+    if (currentUser?.id || hasAuthToken()) {
       updateSessionUser({ wishlist: nextWishlist });
     }
   };

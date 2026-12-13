@@ -38,7 +38,7 @@ export default function Register() {
       nextErrors.shopName = 'Shop / store name is required';
     }
     if (!EMAIL_REGEX.test(email.trim())) nextErrors.email = 'Please enter a valid email address';
-    if (!location.trim()) nextErrors.location = 'District or state is required';
+    if (!location.trim()) nextErrors.location = 'District is required';
     if (password.length < 6) nextErrors.password = 'Password must be at least 6 characters';
 
     if (Object.keys(nextErrors).length > 0) {
@@ -215,11 +215,11 @@ export default function Register() {
 
                 <div className="two-col-form">
                   <div className="form-group">
-                    <label htmlFor="regLocation">{t('location')}</label>
+                    <label htmlFor="regLocation">District</label>
                     <input
                       id="regLocation"
                       type="text"
-                      placeholder="Pune, Maharashtra"
+                      placeholder="e.g., Pune, Nashik"
                       value={location}
                       onChange={(e) => {
                         setLocation(e.target.value);

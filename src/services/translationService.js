@@ -11,11 +11,22 @@ const memoryCache = loadCache();
 seedCacheFromCoreLocales();
 const inFlightRequests = new Map();
 
+const PROTECTED_BRAND_KEYS = [
+  'en:hi:AgriConnect',
+  'en:mr:AgriConnect',
+  'en:hi:AgriConnect Portal',
+  'en:mr:AgriConnect Portal',
+];
+
 function loadCache() {
   try {
     LEGACY_CACHE_KEYS.forEach((oldKey) => localStorage.removeItem(oldKey));
     const raw = localStorage.getItem(CACHE_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    const parsed = raw ? JSON.parse(raw) : {};
+    PROTECTED_BRAND_KEYS.forEach((k) => {
+      delete parsed[k];
+    });
+    return parsed;
   } catch {
     return {};
   }
@@ -60,6 +71,7 @@ export function isTranslatableText(text) {
   if (trimmed.length < 2 || trimmed.length > 450) return false;
   if (!/[A-Za-z]|\p{Script=Devanagari}/u.test(trimmed)) return false;
   if (/^(https?:\/\/|mailto:|#|ORD-|TRK)/i.test(trimmed)) return false;
+  if (/^AgriConnect(\s+Portal)?$/i.test(trimmed)) return false;
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return false;
   return true;
 }
