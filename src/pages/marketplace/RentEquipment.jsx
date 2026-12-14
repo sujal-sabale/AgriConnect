@@ -20,6 +20,16 @@ const EQUIPMENT_CATEGORIES = [
   'Other Machinery',
 ];
 
+function formatRentalPrice(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  if (/^(₹|\$|€|£|rs\.?\s|inr\s)/i.test(raw)) return raw;
+  if (/^\d+(?:\.\d+)?$/.test(raw)) {
+    return `₹${Number(raw).toLocaleString('en-IN')}`;
+  }
+  return `₹${raw}`;
+}
+
 export default function RentEquipment() {
   const { currentUser } = useAuth();
   const {
@@ -122,11 +132,13 @@ export default function RentEquipment() {
     }
     const uploadedImage = await readMediaForPost(eqPhoto);
 
+    const formattedPrice = formatRentalPrice(eqPrice);
+
     if (editingRental) {
       updateEquipmentRental(editingRental.id, {
         name: eqName.trim(),
         category: eqCategory,
-        price: eqPrice.trim(),
+        price: formattedPrice,
         duration: eqDuration,
         location: eqLocation.trim() || 'India',
         specs: eqSpecs.trim() || 'Available for seasonal farm rental on inquiry.',
@@ -142,7 +154,7 @@ export default function RentEquipment() {
     addEquipmentRental({
       name: eqName.trim(),
       category: eqCategory,
-      price: eqPrice.trim(),
+      price: formattedPrice,
       duration: eqDuration,
       owner: ownerDisplay,
       ownerId: currentUser?.id || null,
@@ -274,7 +286,7 @@ export default function RentEquipment() {
                       )}
                     </div>
                     <h4>{item.name}</h4>
-                    <div className="product-price">{item.price}</div>
+                    <div className="product-price">{formatRentalPrice(item.price)}</div>
                     <div className="product-seller">{item.duration}</div>
                     <div className="product-seller">
                       Owner: {item.owner} • {item.location}
@@ -467,11 +479,11 @@ export default function RentEquipment() {
 
           <div className="two-col-form">
             <div className="form-group">
-              <label htmlFor="rentEqPrice">Rental Price</label>
+              <label htmlFor="rentEqPrice">Rental Price (₹)</label>
               <input
                 id="rentEqPrice"
                 type="text"
-                placeholder="e.g., ₹800 / hour or ₹1,500 / day"
+                placeholder="e.g., 800 / hour or 1,500 / day"
                 value={eqPrice}
                 onChange={(e) => setEqPrice(e.target.value)}
                 required
