@@ -573,6 +573,66 @@ describe('AgriConnect Backend & Socket.IO Integration', () => {
     });
   });
 
+  it('allows equipment owner to edit rental listing and blocks non-owners', async () => {
+    const createRes = await fetch(`${BASE_URL}/api/marketplace/rentals`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${shopToken}`,
+      },
+      body: JSON.stringify({
+        name: '45 HP Tractor',
+        category: 'Tractors',
+        price: '₹800 / hour',
+        duration: 'Hourly',
+        location: 'Pune, MH',
+        specs: 'With rotavator',
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const { rental } = await createRes.json();
+    expect(rental?.id).toBeTruthy();
+
+    // Non-owner edit should be blocked
+    const forbiddenRes = await fetch(`${BASE_URL}/api/marketplace/rentals/${rental.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${farmerToken}`,
+      },
+      body: JSON.stringify({ price: '₹50 / hour' }),
+    });
+    expect(forbiddenRes.status).toBe(403);
+
+    // Owner edit should update and persist fields
+    const editRes = await fetch(`${BASE_URL}/api/marketplace/rentals/${rental.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${shopToken}`,
+      },
+      body: JSON.stringify({
+        name: '50 HP Tractor Updated',
+        price: '₹950 / hour',
+        duration: 'Daily',
+        location: 'Baramati, MH',
+        specs: 'Includes driver and fuel',
+      }),
+    });
+    expect(editRes.status).toBe(200);
+    const edited = await editRes.json();
+    expect(edited.rental.name).toBe('50 HP Tractor Updated');
+    expect(edited.rental.price).toBe('₹950 / hour');
+    expect(edited.rental.duration).toBe('Daily');
+    expect(edited.rental.location).toBe('Baramati, MH');
+    expect(edited.rental.specs).toBe('Includes driver and fuel');
+
+    await fetch(`${BASE_URL}/api/marketplace/rentals/${rental.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${shopToken}` },
+    });
+  });
+
   it('requires valid JWT for Socket.IO connections', async () => {
     const rejected = await new Promise((resolve) => {
       const badSock = io(BASE_URL, {

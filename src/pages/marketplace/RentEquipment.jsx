@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Plus, Tractor, Trash2, X } from 'lucide-react';
+import { Check, Pencil, Plus, Tractor, Trash2, X } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import DashboardCard from '../../components/common/DashboardCard';
 import Modal from '../../components/Modal';
@@ -26,6 +26,7 @@ export default function RentEquipment() {
     rentals,
     rentalInquiries,
     addEquipmentRental,
+    updateEquipmentRental,
     toggleRentalAvailability,
     deleteEquipmentRental,
     addEquipmentInquiry,
@@ -39,6 +40,7 @@ export default function RentEquipment() {
   const [durationNote, setDurationNote] = useState('');
 
   const [addOpen, setAddOpen] = useState(false);
+  const [editingRental, setEditingRental] = useState(null);
   const [eqName, setEqName] = useState('');
   const [eqCategory, setEqCategory] = useState('Tractors');
   const [eqPrice, setEqPrice] = useState('');
@@ -79,14 +81,63 @@ export default function RentEquipment() {
     (r) => categoryFilter === 'all' || r.category === categoryFilter
   );
 
+  const resetRentalForm = () => {
+    setEditingRental(null);
+    setEqName('');
+    setEqCategory('Tractors');
+    setEqPrice('');
+    setEqDuration('Hourly or Daily');
+    setEqLocation(currentUser?.location || '');
+    setEqSpecs('');
+    setEqPhoto(null);
+  };
+
+  const openAddRentalModal = () => {
+    resetRentalForm();
+    setAddOpen(true);
+  };
+
+  const openEditRentalModal = (item) => {
+    setEditingRental(item);
+    setEqName(item.name || '');
+    setEqCategory(item.category || 'Tractors');
+    setEqPrice(item.price || '');
+    setEqDuration(item.duration || 'Hourly or Daily');
+    setEqLocation(item.location || currentUser?.location || '');
+    setEqSpecs(item.specs || '');
+    setEqPhoto(null);
+    setAddOpen(true);
+  };
+
+  const closeRentalModal = () => {
+    setAddOpen(false);
+    resetRentalForm();
+  };
+
   const handleAddRentalSubmit = async (e) => {
     e.preventDefault();
     if (!eqName.trim() || !eqPrice.trim()) {
       showToast('Enter equipment name and rental rate.', true);
       return;
     }
-    const image =
-      (await readMediaForPost(eqPhoto)) || getCategoryDefaultImage(eqCategory);
+    const uploadedImage = await readMediaForPost(eqPhoto);
+
+    if (editingRental) {
+      updateEquipmentRental(editingRental.id, {
+        name: eqName.trim(),
+        category: eqCategory,
+        price: eqPrice.trim(),
+        duration: eqDuration,
+        location: eqLocation.trim() || 'India',
+        specs: eqSpecs.trim() || 'Available for seasonal farm rental on inquiry.',
+        ...(uploadedImage ? { image: uploadedImage } : {}),
+      });
+      closeRentalModal();
+      showToast('Equipment details updated!');
+      return;
+    }
+
+    const image = uploadedImage || getCategoryDefaultImage(eqCategory);
 
     addEquipmentRental({
       name: eqName.trim(),
@@ -101,13 +152,7 @@ export default function RentEquipment() {
       specs: eqSpecs.trim() || 'Available for seasonal farm rental on inquiry.',
     });
 
-    setEqName('');
-    setEqCategory('Tractors');
-    setEqPrice('');
-    setEqDuration('Hourly or Daily');
-    setEqSpecs('');
-    setEqPhoto(null);
-    setAddOpen(false);
+    closeRentalModal();
     showToast('Equipment listed for rent!');
   };
 
@@ -177,7 +222,7 @@ export default function RentEquipment() {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                onClick={() => setAddOpen(true)}
+                onClick={openAddRentalModal}
               >
                 <Plus size={14} /> List Equipment for Rent
               </button>
@@ -194,7 +239,7 @@ export default function RentEquipment() {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                onClick={() => setAddOpen(true)}
+                onClick={openAddRentalModal}
               >
                 <Plus size={14} /> List Equipment for Rent
               </button>
@@ -259,6 +304,15 @@ export default function RentEquipment() {
                             }}
                           >
                             {item.availability === 'Available' ? 'Mark Unavailable' : 'Mark Available'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => openEditRentalModal(item)}
+                            aria-label={`Edit ${item.name}`}
+                            title="Edit equipment"
+                          >
+                            <Pencil size={14} />
                           </button>
                           <button
                             type="button"
@@ -372,11 +426,15 @@ export default function RentEquipment() {
         </DashboardCard>
       </div>
 
-      {/* Add Equipment for Rent Modal */}
+      {/* Add / Edit Equipment for Rent Modal */}
       <Modal
         isOpen={addOpen}
-        title={`List Equipment for Rent (${ownerRoleLabel})`}
-        onClose={() => setAddOpen(false)}
+        title={
+          editingRental
+            ? 'Edit Rental Equipment'
+            : `List Equipment for Rent (${ownerRoleLabel})`
+        }
+        onClose={closeRentalModal}
       >
         <form onSubmit={handleAddRentalSubmit}>
           <div className="two-col-form">
@@ -398,9 +456,11 @@ export default function RentEquipment() {
                 value={eqCategory}
                 onChange={(e) => setEqCategory(e.target.value)}
               >
-                {EQUIPMENT_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
+                {[...new Set([...EQUIPMENT_CATEGORIES, ...(eqCategory ? [eqCategory] : [])])].map(
+                  (c) => (
+                    <option key={c} value={c}>{c}</option>
+                  )
+                )}
               </select>
             </div>
           </div>
@@ -444,7 +504,9 @@ export default function RentEquipment() {
               />
             </div>
             <div className="form-group">
-              <label htmlFor="rentEqImg">Equipment Photo (Optional)</label>
+              <label htmlFor="rentEqImg">
+                {editingRental ? 'Change Photo (Optional)' : 'Equipment Photo (Optional)'}
+              </label>
               <input
                 id="rentEqImg"
                 type="file"
@@ -466,11 +528,11 @@ export default function RentEquipment() {
           </div>
 
           <div className="modal-actions-end">
-            <button type="button" className="btn btn-subtle" onClick={() => setAddOpen(false)}>
+            <button type="button" className="btn btn-subtle" onClick={closeRentalModal}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary">
-              Publish Rental Listing
+              {editingRental ? 'Save Changes' : 'Publish Rental Listing'}
             </button>
           </div>
         </form>

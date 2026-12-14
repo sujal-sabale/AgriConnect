@@ -810,7 +810,18 @@ router.patch('/crops/:id/inquiries/:inquiryId', requireAuth, async (req, res) =>
   }
 });
 
-// Equipment Rentals (Owner-only availability toggle, delete, & booking confirmation)
+function isRentalOwner(doc, user) {
+  if (!doc || !user) return false;
+  if (doc.ownerId && String(doc.ownerId) === String(user._id)) return true;
+  if (doc.ownerId) return false;
+  const ownerLower = String(doc.owner || '').trim().toLowerCase();
+  return (
+    ownerLower === String(user.name || '').trim().toLowerCase() ||
+    Boolean(user.shopName && ownerLower === String(user.shopName).trim().toLowerCase())
+  );
+}
+
+// Equipment Rentals (Owner-only edit, availability toggle, delete, & booking confirmation)
 router.post('/rentals', requireAuth, async (req, res) => {
   try {
     const { name, category, price, duration, location, image, specs } = req.body || {};
@@ -836,17 +847,52 @@ router.post('/rentals', requireAuth, async (req, res) => {
   }
 });
 
+router.patch('/rentals/:id', requireAuth, async (req, res) => {
+  try {
+    const doc = await EquipmentRental.findById(req.params.id);
+    if (!doc) return res.status(404).json({ error: 'Equipment not found.' });
+    if (!isRentalOwner(doc, req.user)) {
+      return res.status(403).json({ error: 'Only the equipment owner can edit this listing.' });
+    }
+    const { name, category, price, duration, location, specs, image, availability } =
+      req.body || {};
+    if (name !== undefined && !String(name).trim()) {
+      return res.status(400).json({ error: 'Equipment name cannot be empty.' });
+    }
+    if (price !== undefined && !String(price).trim()) {
+      return res.status(400).json({ error: 'Rental rate cannot be empty.' });
+    }
+    const prevName = doc.name;
+    if (name !== undefined) doc.name = String(name).trim();
+    if (category !== undefined) doc.category = String(category).trim() || 'Other Machinery';
+    if (price !== undefined) doc.price = String(price).trim();
+    if (duration !== undefined) doc.duration = String(duration).trim() || 'Hourly or Daily';
+    if (location !== undefined) doc.location = String(location).trim() || req.user.location || 'India';
+    if (specs !== undefined) doc.specs = String(specs).trim();
+    if (image !== undefined) {
+      doc.image = sanitizeMediaUrl(image, doc.image || 'Assets/Rentals/tractor-mahindra.jpg');
+    }
+    if (availability === 'Available' || availability === 'Booked / Unavailable') {
+      doc.availability = availability;
+    }
+    await doc.save();
+    if (doc.name !== prevName) {
+      await RentalInquiry.updateMany(
+        { rentalId: String(doc._id) },
+        { equipmentName: doc.name }
+      );
+    }
+    return res.json({ rental: serializeDoc(doc) });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not update equipment listing.' });
+  }
+});
+
 router.patch('/rentals/:id/availability', requireAuth, async (req, res) => {
   try {
     const doc = await EquipmentRental.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Equipment not found.' });
-    const isOwner =
-      (doc.ownerId && String(doc.ownerId) === String(req.user._id)) ||
-      (!doc.ownerId &&
-        (doc.owner.trim().toLowerCase() === req.user.name.trim().toLowerCase() ||
-          (req.user.shopName &&
-            doc.owner.trim().toLowerCase() === req.user.shopName.trim().toLowerCase())));
-    if (!isOwner) {
+    if (!isRentalOwner(doc, req.user)) {
       return res.status(403).json({ error: 'Only the equipment owner can toggle availability.' });
     }
     doc.availability =
@@ -862,13 +908,7 @@ router.delete('/rentals/:id', requireAuth, async (req, res) => {
   try {
     const doc = await EquipmentRental.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Equipment not found.' });
-    const isOwner =
-      (doc.ownerId && String(doc.ownerId) === String(req.user._id)) ||
-      (!doc.ownerId &&
-        (doc.owner.trim().toLowerCase() === req.user.name.trim().toLowerCase() ||
-          (req.user.shopName &&
-            doc.owner.trim().toLowerCase() === req.user.shopName.trim().toLowerCase())));
-    if (!isOwner) {
+    if (!isRentalOwner(doc, req.user)) {
       return res.status(403).json({ error: 'Only the equipment owner can delete this listing.' });
     }
     await doc.deleteOne();

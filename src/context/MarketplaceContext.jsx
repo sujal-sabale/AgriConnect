@@ -836,6 +836,33 @@ export function MarketplaceProvider({ children }) {
     }
   };
 
+  const updateEquipmentRental = (id, updates) => {
+    setState((prev) => ({
+      ...prev,
+      rentals: prev.rentals.map((r) => (r.id === id ? { ...r, ...updates } : r)),
+      rentalInquiries: updates?.name
+        ? prev.rentalInquiries.map((inq) =>
+            String(inq.rentalId) === String(id)
+              ? { ...inq, equipmentName: updates.name }
+              : inq
+          )
+        : prev.rentalInquiries,
+    }));
+    if (hasAuthToken() && /^[a-f\d]{24}$/i.test(String(id))) {
+      apiClient
+        .patch(`/api/marketplace/rentals/${id}`, updates)
+        .then((res) => {
+          const saved = res?.data?.rental;
+          if (!saved) return;
+          setState((prev) => ({
+            ...prev,
+            rentals: prev.rentals.map((r) => (r.id === id ? saved : r)),
+          }));
+        })
+        .catch(() => { });
+    }
+  };
+
   const toggleRentalAvailability = (id) => {
     setState((prev) => ({
       ...prev,
@@ -1027,6 +1054,7 @@ export function MarketplaceProvider({ children }) {
         addCropInquiry,
         updateCropInquiryStatus,
         addEquipmentRental,
+        updateEquipmentRental,
         toggleRentalAvailability,
         deleteEquipmentRental,
         addEquipmentInquiry,
